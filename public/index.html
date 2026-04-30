@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Almoxarifado</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#0d0f12;--surface:#141720;--surface2:#1c2030;--border:#252a3a;--accent:#f0a500;--green:#2ecc8a;--red:#e84040;--text:#e8eaf0;--muted:#6b7290;--radius:10px;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;min-height:100vh;}
+.layout{display:flex;min-height:100vh;}
+aside{width:230px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:28px 0;position:fixed;height:100vh;z-index:50;transition:transform .3s;}
+.logo{padding:0 24px 28px;border-bottom:1px solid var(--border);}
+.logo h1{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;color:var(--accent);}
+.logo span{font-size:.72rem;color:var(--muted);display:block;margin-top:2px;}
+nav{padding:20px 0;flex:1;overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:12px 24px;cursor:pointer;color:var(--muted);font-size:.82rem;transition:all .2s;border-left:3px solid transparent;}
+.nav-item:hover{color:var(--text);background:var(--surface2);}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(240,165,0,.06);}
+.nav-item .icon{font-size:1rem;width:20px;text-align:center;}
+main{margin-left:230px;flex:1;padding:32px 40px;max-width:calc(100vw - 230px);min-width:0;}
+.topbar{display:none;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:40;}
+.topbar-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;color:var(--accent);}
+.hamburger{background:none;border:none;color:var(--text);font-size:1.4rem;cursor:pointer;padding:4px;}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:49;}
+.overlay.open{display:block;}
+.page{display:none;animation:fadeIn .25s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;gap:12px;flex-wrap:wrap;}
+.page-title{font-family:'Syne',sans-serif;font-size:1.7rem;font-weight:800;}
+.page-title small{font-size:.8rem;color:var(--muted);font-family:'DM Mono';font-weight:300;display:block;margin-top:2px;}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin-bottom:32px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+.stat-card .label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.stat-card .value{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;margin-top:6px;}
+.stat-card.green .value{color:var(--green);}
+.stat-card.orange .value{color:var(--accent);}
+.stat-card.red .value{color:var(--red);}
+.stat-card.blue .value{color:#4fa8e0;}
+.table-wrapper{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.table-scroll{overflow-x:auto;}
+.table-header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:10px;}
+.table-header h3{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;}
+table{width:100%;border-collapse:collapse;min-width:500px;}
+th{text-align:left;padding:12px 22px;font-size:.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);border-bottom:1px solid var(--border);background:var(--surface2);white-space:nowrap;}
+td{padding:13px 22px;font-size:.82rem;border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(255,255,255,.02);}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:500;}
+.badge.entrada{background:rgba(46,204,138,.15);color:var(--green);}
+.badge.saida{background:rgba(232,64,64,.15);color:var(--red);}
+.qty{font-family:'Syne',sans-serif;font-weight:700;}
+.qty.low{color:var(--red);}
+.qty.ok{color:var(--green);}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:7px;font-family:'DM Mono',monospace;font-size:.8rem;cursor:pointer;border:none;transition:all .2s;font-weight:500;white-space:nowrap;}
+.btn-primary{background:var(--accent);color:#000;}
+.btn-primary:hover{background:#ffc020;}
+.btn-sm{padding:5px 11px;font-size:.74rem;}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted);}
+.btn-ghost:hover{border-color:var(--text);color:var(--text);}
+.btn-danger{background:rgba(232,64,64,.15);color:var(--red);border:1px solid rgba(232,64,64,.3);}
+.btn-danger:hover{background:rgba(232,64,64,.3);}
+.actions{display:flex;gap:6px;}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:100;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px;width:480px;max-width:100%;max-height:90vh;overflow-y:auto;animation:modalIn .2s ease;}
+@keyframes modalIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
+.modal h2{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;margin-bottom:22px;}
+.form-group{margin-bottom:14px;}
+.form-group label{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px;}
+.form-group label .req{color:var(--red);font-size:.9rem;}
+.form-group input,.form-group select,.form-group textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:10px 14px;color:var(--text);font-family:'DM Mono',monospace;font-size:.84rem;transition:border-color .2s;}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--accent);}
+.form-group input.invalid,.form-group select.invalid{border-color:var(--red)!important;}
+.form-group input.valid,.form-group select.valid{border-color:var(--green)!important;}
+.form-group select option{background:var(--surface2);}
+.form-group textarea{resize:vertical;min-height:70px;}
+.field-error{display:none;font-size:.7rem;color:var(--red);margin-top:5px;padding-left:2px;}
+.field-error.show{display:block;}
+.field-hint{font-size:.7rem;color:var(--muted);margin-top:4px;padding-left:2px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;flex-wrap:wrap;}
+.char-counter{font-size:.68rem;color:var(--muted);text-align:right;margin-top:3px;}
+.char-counter.warn{color:var(--accent);}
+.char-counter.over{color:var(--red);}
+.toast{position:fixed;bottom:28px;right:28px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:13px 20px;font-size:.82rem;z-index:999;display:none;align-items:center;gap:10px;animation:slideUp .25s ease;max-width:calc(100vw - 40px);}
+.toast.show{display:flex;}
+.toast.success{border-left:3px solid var(--green);}
+.toast.error{border-left:3px solid var(--red);}
+@keyframes slideUp{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+.empty{text-align:center;padding:48px;color:var(--muted);font-size:.85rem;}
+.empty .ico{font-size:2.5rem;display:block;margin-bottom:10px;}
+.loading{text-align:center;padding:32px;color:var(--muted);font-size:.8rem;}
+.recent-section{margin-top:28px;}
+.section-title{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;margin-bottom:14px;}
+@media(max-width:768px){
+  aside{transform:translateX(-100%);}
+  aside.open{transform:translateX(0);}
+  main{margin-left:0;padding:20px 16px;max-width:100vw;}
+  .topbar{display:flex;}
+  .page-title{font-size:1.3rem;}
+  .stats{grid-template-columns:1fr 1fr;gap:10px;}
+  .stat-card{padding:14px;}
+  .stat-card .value{font-size:1.5rem;}
+  .form-row{grid-template-columns:1fr;}
+  .modal{padding:20px;}
+  .modal-actions{justify-content:stretch;}
+  .modal-actions .btn{flex:1;justify-content:center;}
+  td,th{padding:10px 14px;}
+  .toast{bottom:16px;right:16px;left:16px;}
+}
+@media(max-width:480px){
+  .page-header{flex-direction:column;align-items:flex-start;}
+  .page-header .btn{width:100%;justify-content:center;}
+}
+</style>
+</head>
+<body>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<div class="layout">
+  <aside id="sidebar">
+    <div class="logo">
+      <h1>&#128230; Almox</h1>
+      <span>Sistema de Estoque</span>
+    </div>
+    <nav>
+      <div class="nav-item active" onclick="navigate('dashboard')"><span class="icon">&#127968;</span> Dashboard</div>
+      <div class="nav-item" onclick="navigate('fornecedores')"><span class="icon">&#127981;</span> Fornecedores</div>
+      <div class="nav-item" onclick="navigate('produtos')"><span class="icon">&#128230;</span> Produtos</div>
+      <div class="nav-item" onclick="navigate('movimentacoes')"><span class="icon">&#128260;</span> Movimentacoes</div>
+    </nav>
+  </aside>
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0;">
+    <div class="topbar">
+      <span class="topbar-title">&#128230; Almox</span>
+      <button class="hamburger" onclick="toggleSidebar()">&#9776;</button>
+    </div>
+    <main>
+      <div id="page-dashboard" class="page active">
+        <div class="page-header">
+          <div class="page-title">Dashboard <small>Visao geral do estoque</small></div>
+        </div>
+        <div class="stats">
+          <div class="stat-card orange"><div class="label">Fornecedores</div><div class="value" id="stat-forn">-</div></div>
+          <div class="stat-card blue"><div class="label">Produtos</div><div class="value" id="stat-prod">-</div></div>
+          <div class="stat-card green"><div class="label">Entradas Hoje</div><div class="value" id="stat-ent">-</div></div>
+          <div class="stat-card red"><div class="label">Saidas Hoje</div><div class="value" id="stat-sai">-</div></div>
+        </div>
+        <div class="recent-section">
+          <div class="section-title">Ultimas Movimentacoes</div>
+          <div class="table-wrapper"><div class="table-scroll">
+            <table>
+              <thead><tr><th>Produto</th><th>Tipo</th><th>Qtd</th><th>Data</th></tr></thead>
+              <tbody id="dash-mov"></tbody>
+            </table>
+          </div></div>
+        </div>
+      </div>
+
+      <div id="page-fornecedores" class="page">
+        <div class="page-header">
+          <div class="page-title">Fornecedores <small>Gerencie seus fornecedores</small></div>
+          <button class="btn btn-primary" onclick="openModal('fornecedor')">+ Novo Fornecedor</button>
+        </div>
+        <div class="table-wrapper">
+          <div class="table-header"><h3>Lista de Fornecedores</h3></div>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Nome</th><th>CNPJ</th><th>Telefone</th><th>Email</th><th>Acoes</th></tr></thead>
+            <tbody id="tb-fornecedores"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <div id="page-produtos" class="page">
+        <div class="page-header">
+          <div class="page-title">Produtos <small>Gerencie o catalogo</small></div>
+          <button class="btn btn-primary" onclick="openModal('produto')">+ Novo Produto</button>
+        </div>
+        <div class="table-wrapper">
+          <div class="table-header"><h3>Lista de Produtos</h3></div>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Nome</th><th>Preco</th><th>Estoque</th><th>Fornecedor</th><th>Acoes</th></tr></thead>
+            <tbody id="tb-produtos"></tbody>
+          </table></div>
+        </div>
+      </div>
+
+      <div id="page-movimentacoes" class="page">
+        <div class="page-header">
+          <div class="page-title">Movimentacoes <small>Entradas e saidas</small></div>
+          <button class="btn btn-primary" onclick="openModal('movimentacao')">+ Nova Movimentacao</button>
+        </div>
+        <div class="table-wrapper">
+          <div class="table-header"><h3>Historico</h3></div>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Produto</th><th>Tipo</th><th>Quantidade</th><th>Observacao</th><th>Data</th><th>Acoes</th></tr></thead>
+            <tbody id="tb-movimentacoes"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- MODAL FORNECEDOR -->
+<div class="modal-overlay" id="modal-fornecedor">
+  <div class="modal">
+    <h2 id="modal-forn-title">Novo Fornecedor</h2>
+    <input type="hidden" id="forn-id"/>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nome <span class="req">*</span></label>
+        <input id="forn-nome" placeholder="Nome da empresa" maxlength="100" oninput="liveVal(this,'forn-nome','err-forn-nome',validNome);counter(this,'cc-forn-nome',100)"/>
+        <div class="char-counter" id="cc-forn-nome"></div>
+        <span class="field-error" id="err-forn-nome"></span>
+      </div>
+      <div class="form-group">
+        <label>CNPJ <span class="req">*</span></label>
+        <input id="forn-cnpj" placeholder="00.000.000/0001-00" maxlength="18" oninput="maskCNPJ(this);liveVal(this,'forn-cnpj','err-forn-cnpj',validCNPJ)"/>
+        <div class="field-hint">14 digitos numericos</div>
+        <span class="field-error" id="err-forn-cnpj"></span>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Telefone</label>
+        <input id="forn-telefone" placeholder="(00) 00000-0000" maxlength="15" oninput="maskTel(this);liveVal(this,'forn-telefone','err-forn-telefone',validTel)"/>
+        <span class="field-error" id="err-forn-telefone"></span>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input id="forn-email" placeholder="email@empresa.com" maxlength="100" oninput="liveVal(this,'forn-email','err-forn-email',validEmailOpt)"/>
+        <span class="field-error" id="err-forn-email"></span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Endereco</label>
+      <input id="forn-endereco" placeholder="Rua, numero, cidade" maxlength="200" oninput="counter(this,'cc-forn-end',200)"/>
+      <div class="char-counter" id="cc-forn-end"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('fornecedor')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveFornecedor()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PRODUTO -->
+<div class="modal-overlay" id="modal-produto">
+  <div class="modal">
+    <h2 id="modal-prod-title">Novo Produto</h2>
+    <input type="hidden" id="prod-id"/>
+    <div class="form-group">
+      <label>Nome <span class="req">*</span></label>
+      <input id="prod-nome" placeholder="Nome do produto" maxlength="100" oninput="liveVal(this,'prod-nome','err-prod-nome',validNome);counter(this,'cc-prod-nome',100)"/>
+      <div class="char-counter" id="cc-prod-nome"></div>
+      <span class="field-error" id="err-prod-nome"></span>
+    </div>
+    <div class="form-group">
+      <label>Descricao</label>
+      <textarea id="prod-descricao" placeholder="Descricao do produto" maxlength="500" oninput="counter(this,'cc-prod-desc',500)"></textarea>
+      <div class="char-counter" id="cc-prod-desc"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Preco (R$) <span class="req">*</span></label>
+        <input id="prod-preco" type="number" step="0.01" min="0" max="999999.99" placeholder="0.00" oninput="liveVal(this,'prod-preco','err-prod-preco',validPreco)"/>
+        <div class="field-hint">R$ 0,00 ate R$ 999.999,99</div>
+        <span class="field-error" id="err-prod-preco"></span>
+      </div>
+      <div class="form-group">
+        <label>Qtd em Estoque <span class="req">*</span></label>
+        <input id="prod-qty" type="number" min="0" max="999999" placeholder="0" oninput="liveVal(this,'prod-qty','err-prod-qty',validQty)"/>
+        <div class="field-hint">Min: 0 | Max: 999.999</div>
+        <span class="field-error" id="err-prod-qty"></span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Fornecedor</label>
+      <select id="prod-fornecedor"><option value="">-- Selecione (opcional) --</option></select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('produto')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveProduto()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL MOVIMENTACAO -->
+<div class="modal-overlay" id="modal-movimentacao">
+  <div class="modal">
+    <h2>Nova Movimentacao</h2>
+    <div class="form-group">
+      <label>Produto <span class="req">*</span></label>
+      <select id="mov-produto" onchange="liveVal(this,'mov-produto','err-mov-produto',validSelect)">
+        <option value="">-- Selecione --</option>
+      </select>
+      <span class="field-error" id="err-mov-produto"></span>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Tipo <span class="req">*</span></label>
+        <select id="mov-tipo">
+          <option value="entrada">Entrada</option>
+          <option value="saida">Saida</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Quantidade <span class="req">*</span></label>
+        <input id="mov-qty" type="number" min="1" max="99999" placeholder="1" oninput="liveVal(this,'mov-qty','err-mov-qty',validMovQty)"/>
+        <div class="field-hint">Min: 1 | Max: 99.999</div>
+        <span class="field-error" id="err-mov-qty"></span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Observacao</label>
+      <textarea id="mov-obs" placeholder="Observacao opcional" maxlength="300" oninput="counter(this,'cc-mov-obs',300)"></textarea>
+      <div class="char-counter" id="cc-mov-obs"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('movimentacao')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveMovimentacao()">Registrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRM DELETE -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal" style="width:380px">
+    <h2 style="font-size:1.1rem;color:var(--red)">&#128465; Confirmar exclusao</h2>
+    <p id="confirm-msg" style="color:var(--muted);font-size:.85rem;margin:8px 0 0;line-height:1.6"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="confirmCancel()">Cancelar</button>
+      <button class="btn btn-danger" style="border:none;padding:9px 18px" onclick="confirmOk()">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:3000/api';
+
+// SIDEBAR
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+// VALIDADORES
+const validNome = v => {
+  if (!v.trim()) return 'Campo obrigatorio';
+  if (v.trim().length < 2) return 'Minimo 2 caracteres';
+  if (v.trim().length > 100) return 'Maximo 100 caracteres';
+  return null;
+};
+const validCNPJ = v => {
+  const n = v.replace(/\D/g,'');
+  if (!n) return 'Campo obrigatorio';
+  if (n.length !== 14) return 'CNPJ deve ter 14 digitos';
+  if (/^(\d)\1+$/.test(n)) return 'CNPJ invalido';
+  return null;
+};
+const validTel = v => {
+  if (!v) return null;
+  const n = v.replace(/\D/g,'');
+  if (n.length < 10 || n.length > 11) return 'Telefone invalido (10 ou 11 digitos)';
+  return null;
+};
+const validEmailOpt = v => {
+  if (!v) return null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'Email invalido';
+  if (v.length > 100) return 'Email muito longo';
+  return null;
+};
+const validPreco = v => {
+  const n = parseFloat(v);
+  if (v === '' || isNaN(n)) return 'Campo obrigatorio';
+  if (n < 0) return 'Preco nao pode ser negativo';
+  if (n > 999999.99) return 'Preco maximo: R$ 999.999,99';
+  return null;
+};
+const validQty = v => {
+  const n = parseInt(v);
+  if (v === '' || isNaN(n)) return 'Campo obrigatorio';
+  if (n < 0) return 'Nao pode ser negativo';
+  if (n > 999999) return 'Maximo: 999.999';
+  return null;
+};
+const validSelect = v => (!v ? 'Selecione uma opcao' : null);
+const validMovQty = v => {
+  const n = parseInt(v);
+  if (!v || isNaN(n)) return 'Campo obrigatorio';
+  if (n <= 0) return 'Deve ser maior que 0';
+  if (n > 99999) return 'Maximo: 99.999';
+  return null;
+};
+
+// HELPERS DE VALIDACAO
+function showErr(inputId, errId, msg) {
+  const el = document.getElementById(inputId);
+  const err = document.getElementById(errId);
+  if (el) { el.classList.add('invalid'); el.classList.remove('valid'); }
+  if (err) { err.textContent = msg; err.classList.add('show'); }
+}
+function clearErr(inputId, errId) {
+  const el = document.getElementById(inputId);
+  const err = document.getElementById(errId);
+  if (el) { el.classList.remove('invalid'); el.classList.add('valid'); }
+  if (err) { err.textContent = ''; err.classList.remove('show'); }
+}
+function liveVal(el, inputId, errId, fn) {
+  const msg = fn(el.value);
+  if (msg) showErr(inputId, errId, msg);
+  else clearErr(inputId, errId);
+}
+function validate(inputId, errId, fn) {
+  const el = document.getElementById(inputId);
+  const msg = fn(el ? el.value : '');
+  if (msg) { showErr(inputId, errId, msg); return false; }
+  clearErr(inputId, errId);
+  return true;
+}
+
+// CONTADOR DE CARACTERES
+function counter(el, counterId, max) {
+  const c = document.getElementById(counterId);
+  if (!c) return;
+  const len = el.value.length;
+  c.textContent = len + '/' + max;
+  c.className = 'char-counter' + (len >= max ? ' over' : len > max * 0.9 ? ' warn' : '');
+}
+
+// MASCARAS
+function maskCNPJ(el) {
+  let v = el.value.replace(/\D/g,'').slice(0,14);
+  if (v.length > 12) v = v.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5');
+  else if (v.length > 8) v = v.replace(/^(\d{2})(\d{3})(\d{3})(\d+)$/,'$1.$2.$3/$4');
+  else if (v.length > 5) v = v.replace(/^(\d{2})(\d{3})(\d+)$/,'$1.$2.$3');
+  else if (v.length > 2) v = v.replace(/^(\d{2})(\d+)$/,'$1.$2');
+  el.value = v;
+}
+function maskTel(el) {
+  let v = el.value.replace(/\D/g,'').slice(0,11);
+  if (v.length > 6) v = v.replace(/^(\d{2})(\d{4,5})(\d+)$/,'($1) $2-$3');
+  else if (v.length > 2) v = v.replace(/^(\d{2})(\d+)$/,'($1) $2');
+  el.value = v;
+}
+
+// NAVEGACAO
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-item')[['dashboard','fornecedores','produtos','movimentacoes'].indexOf(page)].classList.add('active');
+  closeSidebar();
+  if (page === 'dashboard') loadDashboard();
+  if (page === 'fornecedores') loadFornecedores();
+  if (page === 'produtos') loadProdutos();
+  if (page === 'movimentacoes') loadMovimentacoes();
+}
+
+// TOAST
+function toast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.innerHTML = (type === 'success' ? '&#10003; ' : '&#10007; ') + msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// MODAL CONFIRM
+let _confirmCb = null;
+function confirmDialog(msg, cb) {
+  document.getElementById('confirm-msg').textContent = msg;
+  document.getElementById('modal-confirm').classList.add('open');
+  _confirmCb = cb;
+}
+function confirmOk() {
+  document.getElementById('modal-confirm').classList.remove('open');
+  if (_confirmCb) { _confirmCb(); _confirmCb = null; }
+}
+function confirmCancel() {
+  document.getElementById('modal-confirm').classList.remove('open');
+  _confirmCb = null;
+}
+
+// MODAIS
+function openModal(name) {
+  if (name === 'produto') loadFornSelect();
+  if (name === 'movimentacao') loadProdSelect();
+  document.getElementById('modal-' + name).classList.add('open');
+}
+function closeModal(name) {
+  document.getElementById('modal-' + name).classList.remove('open');
+  resetForm(name);
+}
+function resetForm(name) {
+  const map = {
+    fornecedor: ['forn-id','forn-nome','forn-cnpj','forn-telefone','forn-email','forn-endereco'],
+    produto: ['prod-id','prod-nome','prod-descricao','prod-preco','prod-qty'],
+    movimentacao: ['mov-produto','mov-qty','mov-obs']
+  };
+  (map[name] || []).forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.value = ''; el.classList.remove('invalid','valid'); }
+  });
+  document.querySelectorAll('#modal-' + name + ' .field-error').forEach(e => { e.textContent = ''; e.classList.remove('show'); });
+  document.querySelectorAll('#modal-' + name + ' .char-counter').forEach(e => e.textContent = '');
+  if (name === 'fornecedor') document.getElementById('modal-forn-title').textContent = 'Novo Fornecedor';
+  if (name === 'produto') { document.getElementById('prod-fornecedor').value = ''; document.getElementById('modal-prod-title').textContent = 'Novo Produto'; }
+  if (name === 'movimentacao') document.getElementById('mov-tipo').value = 'entrada';
+}
+
+// Fechar modal clicando fora
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => {
+    if (e.target === o) {
+      const name = o.id.replace('modal-','');
+      if (name === 'confirm') confirmCancel();
+      else closeModal(name);
+    }
+  });
+});
+
+const fmt = {
+  money: v => 'R$ ' + parseFloat(v).toFixed(2).replace('.',','),
+  date: v => new Date(v).toLocaleString('pt-BR'),
+  qty: v => '<span class="qty ' + (v <= 10 ? 'low' : 'ok') + '">' + v + '</span>'
+};
+
+// ===================== DASHBOARD =====================
+async function loadDashboard() {
+  const safe = v => Array.isArray(v) ? v : [];
+  try {
+    const [forn, prod, movs] = await Promise.all([
+      fetch(API + '/fornecedores').then(r => r.json()).catch(() => []),
+      fetch(API + '/produtos').then(r => r.json()).catch(() => []),
+      fetch(API + '/movimentacoes').then(r => r.json()).catch(() => []),
+    ]);
+    const f = safe(forn), p = safe(prod), m = safe(movs);
+    document.getElementById('stat-forn').textContent = f.length;
+    document.getElementById('stat-prod').textContent = p.length;
+    const today = new Date().toDateString();
+    const tm = m.filter(x => new Date(x.data_movimentacao).toDateString() === today);
+    document.getElementById('stat-ent').textContent = tm.filter(x => x.tipo === 'entrada').length;
+    document.getElementById('stat-sai').textContent = tm.filter(x => x.tipo === 'saida').length;
+    const tbody = document.getElementById('dash-mov');
+    tbody.innerHTML = m.slice(0,8).map(x =>
+      '<tr><td>' + x.produto_nome + '</td><td><span class="badge ' + x.tipo + '">' + x.tipo + '</span></td><td>' + x.quantidade + '</td><td>' + fmt.date(x.data_movimentacao) + '</td></tr>'
+    ).join('') || '<tr><td colspan="4"><div class="empty"><span class="ico">&#128205;</span>Sem movimentacoes</div></td></tr>';
+  } catch(e) { console.error(e); }
+}
+
+// ===================== FORNECEDORES =====================
+async function loadFornecedores() {
+  const tb = document.getElementById('tb-fornecedores');
+  tb.innerHTML = '<tr><td colspan="5"><div class="loading">Carregando...</div></td></tr>';
+  try {
+    const raw = await fetch(API + '/fornecedores').then(r => r.json());
+    const d = Array.isArray(raw) ? raw : [];
+    tb.innerHTML = d.length ? d.map(f =>
+      '<tr><td>' + f.nome + '</td><td>' + f.cnpj + '</td><td>' + (f.telefone||'-') + '</td><td>' + (f.email||'-') + '</td><td><div class="actions"><button class="btn btn-ghost btn-sm" onclick="editForn(' + f.id + ')">&#9998;</button><button class="btn btn-danger btn-sm" onclick="delForn(' + f.id + ',\'' + f.nome.replace(/'/g,"\\'") + '\')">&#128465;</button></div></td></tr>'
+    ).join('') : '<tr><td colspan="5"><div class="empty"><span class="ico">&#127981;</span>Nenhum fornecedor</div></td></tr>';
+  } catch { tb.innerHTML = '<tr><td colspan="5"><div class="empty">Erro de conexao. Servidor rodando?</div></td></tr>'; }
+}
+
+async function loadFornSelect() {
+  const sel = document.getElementById('prod-fornecedor');
+  sel.innerHTML = '<option value="">-- Selecione (opcional) --</option>';
+  const d = await fetch(API + '/fornecedores').then(r => r.json()).catch(() => []);
+  (Array.isArray(d) ? d : []).forEach(f => { const o = document.createElement('option'); o.value = f.id; o.textContent = f.nome; sel.appendChild(o); });
+}
+
+async function saveFornecedor() {
+  const id = document.getElementById('forn-id').value;
+  const ok = [
+    validate('forn-nome','err-forn-nome', validNome),
+    validate('forn-cnpj','err-forn-cnpj', validCNPJ),
+    validate('forn-telefone','err-forn-telefone', validTel),
+    validate('forn-email','err-forn-email', validEmailOpt),
+  ].every(Boolean);
+  if (!ok) return;
+  try {
+    const body = {
+      nome: document.getElementById('forn-nome').value.trim(),
+      cnpj: document.getElementById('forn-cnpj').value.trim(),
+      telefone: document.getElementById('forn-telefone').value,
+      email: document.getElementById('forn-email').value.trim(),
+      endereco: document.getElementById('forn-endereco').value.trim()
+    };
+    const res = await fetch(id ? API+'/fornecedores/'+id : API+'/fornecedores', { method: id ? 'PUT' : 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const json = await res.json();
+    if (!res.ok) return toast(json.error || 'Erro ao salvar', 'error');
+    toast(id ? 'Fornecedor atualizado!' : 'Fornecedor criado!');
+    closeModal('fornecedor'); loadFornecedores();
+  } catch { toast('Erro de conexao com a API', 'error'); }
+}
+
+async function editForn(id) {
+  try {
+    const d = await fetch(API + '/fornecedores/' + id).then(r => r.json());
+    document.getElementById('forn-id').value = d.id;
+    document.getElementById('forn-nome').value = d.nome;
+    document.getElementById('forn-cnpj').value = d.cnpj;
+    document.getElementById('forn-telefone').value = d.telefone || '';
+    document.getElementById('forn-email').value = d.email || '';
+    document.getElementById('forn-endereco').value = d.endereco || '';
+    document.getElementById('modal-forn-title').textContent = 'Editar Fornecedor';
+    openModal('fornecedor');
+  } catch { toast('Erro ao carregar fornecedor', 'error'); }
+}
+
+async function delForn(id, nome) {
+  confirmDialog('Deseja excluir o fornecedor "' + nome + '"? Esta acao nao pode ser desfeita.', async () => {
+    try {
+      await fetch(API + '/fornecedores/' + id, {method: 'DELETE'});
+      toast('Fornecedor excluido!'); loadFornecedores();
+    } catch { toast('Erro ao excluir', 'error'); }
+  });
+}
+
+// ===================== PRODUTOS =====================
+async function loadProdutos() {
+  const tb = document.getElementById('tb-produtos');
+  tb.innerHTML = '<tr><td colspan="5"><div class="loading">Carregando...</div></td></tr>';
+  try {
+    const raw = await fetch(API + '/produtos').then(r => r.json());
+    const d = Array.isArray(raw) ? raw : [];
+    tb.innerHTML = d.length ? d.map(p =>
+      '<tr><td>' + p.nome + '</td><td>' + fmt.money(p.preco) + '</td><td>' + fmt.qty(p.quantidade_estoque) + '</td><td>' + (p.fornecedor_nome||'-') + '</td><td><div class="actions"><button class="btn btn-ghost btn-sm" onclick="editProd(' + p.id + ')">&#9998;</button><button class="btn btn-danger btn-sm" onclick="delProd(' + p.id + ',\'' + p.nome.replace(/'/g,"\\'") + '\')">&#128465;</button></div></td></tr>'
+    ).join('') : '<tr><td colspan="5"><div class="empty"><span class="ico">&#128230;</span>Nenhum produto</div></td></tr>';
+  } catch { tb.innerHTML = '<tr><td colspan="5"><div class="empty">Erro de conexao. Servidor rodando?</div></td></tr>'; }
+}
+
+async function loadProdSelect() {
+  const sel = document.getElementById('mov-produto');
+  sel.innerHTML = '<option value="">-- Selecione --</option>';
+  const d = await fetch(API + '/produtos').then(r => r.json()).catch(() => []);
+  (Array.isArray(d) ? d : []).forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.nome + ' (Estoque: ' + p.quantidade_estoque + ')'; sel.appendChild(o); });
+}
+
+async function saveProduto() {
+  const id = document.getElementById('prod-id').value;
+  const ok = [
+    validate('prod-nome','err-prod-nome', validNome),
+    validate('prod-preco','err-prod-preco', validPreco),
+    validate('prod-qty','err-prod-qty', validQty),
+  ].every(Boolean);
+  if (!ok) return;
+  try {
+    const body = {
+      nome: document.getElementById('prod-nome').value.trim(),
+      descricao: document.getElementById('prod-descricao').value,
+      preco: parseFloat(document.getElementById('prod-preco').value),
+      quantidade_estoque: parseInt(document.getElementById('prod-qty').value) || 0,
+      fornecedor_id: document.getElementById('prod-fornecedor').value || null
+    };
+    const res = await fetch(id ? API+'/produtos/'+id : API+'/produtos', { method: id ? 'PUT' : 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const json = await res.json();
+    if (!res.ok) return toast(json.error || 'Erro ao salvar', 'error');
+    toast(id ? 'Produto atualizado!' : 'Produto criado!');
+    closeModal('produto'); loadProdutos();
+  } catch { toast('Erro de conexao com a API', 'error'); }
+}
+
+async function editProd(id) {
+  await loadFornSelect();
+  try {
+    const d = await fetch(API + '/produtos/' + id).then(r => r.json());
+    document.getElementById('prod-id').value = d.id;
+    document.getElementById('prod-nome').value = d.nome;
+    document.getElementById('prod-descricao').value = d.descricao || '';
+    document.getElementById('prod-preco').value = d.preco;
+    document.getElementById('prod-qty').value = d.quantidade_estoque;
+    document.getElementById('prod-fornecedor').value = d.fornecedor_id || '';
+    document.getElementById('modal-prod-title').textContent = 'Editar Produto';
+    document.getElementById('modal-produto').classList.add('open');
+  } catch { toast('Erro ao carregar produto', 'error'); }
+}
+
+async function delProd(id, nome) {
+  confirmDialog('Deseja excluir o produto "' + nome + '"? Esta acao nao pode ser desfeita.', async () => {
+    try {
+      await fetch(API + '/produtos/' + id, {method: 'DELETE'});
+      toast('Produto excluido!'); loadProdutos();
+    } catch { toast('Erro ao excluir', 'error'); }
+  });
+}
+
+// ===================== MOVIMENTACOES =====================
+async function loadMovimentacoes() {
+  const tb = document.getElementById('tb-movimentacoes');
+  tb.innerHTML = '<tr><td colspan="6"><div class="loading">Carregando...</div></td></tr>';
+  try {
+    const raw = await fetch(API + '/movimentacoes').then(r => r.json());
+    const d = Array.isArray(raw) ? raw : [];
+    tb.innerHTML = d.length ? d.map(m =>
+      '<tr><td>' + m.produto_nome + '</td><td><span class="badge ' + m.tipo + '">' + m.tipo + '</span></td><td><strong>' + m.quantidade + '</strong></td><td>' + (m.observacao||'-') + '</td><td>' + fmt.date(m.data_movimentacao) + '</td><td><button class="btn btn-danger btn-sm" onclick="delMov(' + m.id + ')">&#128465;</button></td></tr>'
+    ).join('') : '<tr><td colspan="6"><div class="empty"><span class="ico">&#128260;</span>Sem movimentacoes</div></td></tr>';
+  } catch { tb.innerHTML = '<tr><td colspan="6"><div class="empty">Erro de conexao. Servidor rodando?</div></td></tr>'; }
+}
+
+async function saveMovimentacao() {
+  const ok = [
+    validate('mov-produto','err-mov-produto', validSelect),
+    validate('mov-qty','err-mov-qty', validMovQty),
+  ].every(Boolean);
+  if (!ok) return;
+  try {
+    const body = {
+      produto_id: parseInt(document.getElementById('mov-produto').value),
+      tipo: document.getElementById('mov-tipo').value,
+      quantidade: parseInt(document.getElementById('mov-qty').value),
+      observacao: document.getElementById('mov-obs').value
+    };
+    const res = await fetch(API + '/movimentacoes', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const json = await res.json();
+    if (!res.ok) return toast(json.error || 'Erro ao registrar', 'error');
+    toast('Movimentacao registrada!');
+    closeModal('movimentacao'); loadMovimentacoes();
+  } catch { toast('Erro de conexao com a API', 'error'); }
+}
+
+async function delMov(id) {
+  confirmDialog('Deseja excluir esta movimentacao? Esta acao nao pode ser desfeita.', async () => {
+    try {
+      await fetch(API + '/movimentacoes/' + id, {method: 'DELETE'});
+      toast('Movimentacao excluida!'); loadMovimentacoes();
+    } catch { toast('Erro ao excluir', 'error'); }
+  });
+}
+
+loadDashboard();
+</script>
+</body>
+</html>
